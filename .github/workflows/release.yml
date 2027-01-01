@@ -85,8 +85,11 @@ jobs:
       # nuovo, diverso da quello controllato, e i pin sparivano proprio nella
       # build distribuita. Ora non si rigenera nulla: se `Cargo.lock` non è
       # allineato a `Cargo.toml`, `--locked` fa fallire il job subito.
+      # `shell: bash` serve al runner Windows: lì la shell predefinita è
+      # PowerShell, dove /dev/null non esiste e il passo fallisce.
       - name: Check Cargo.lock is in sync
         working-directory: src-tauri
+        shell: bash
         run: cargo metadata --locked --format-version 1 > /dev/null
 
       - name: Check Rust crate

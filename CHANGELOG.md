@@ -27,11 +27,12 @@ Prese una per una, quelle PR non avrebbero riportato la CI al verde: l'audit fal
 
 ### Aggiornato
 - **Gruppo TanStack** (#71), mosso insieme come sempre: `react-start` 1.169.4 → 1.169.5, `router-plugin` 1.168.48 → 1.169.0, `devtools-vite` 0.8.5 → 0.8.6, `react-devtools` 0.10.13 → 0.10.14, `react-router-devtools` 1.167.2 → 1.167.3.
-- **Gruppo minor-e-patch** (#77): `tailwindcss` e `@tailwindcss/vite` 4.3.3 → 4.3.5, `@tauri-apps/api` 2.12.4 → 2.13.0, `lucide-react` 1.63.0 → 1.85.0, `@vitejs/plugin-react` 6.1.2 → 6.3.0, `@types/node` 26.6.6 → 26.6.11, `@types/react` 19.3.0 → 19.3.3.
+- **Gruppo minor-e-patch** (#77): `tailwindcss` e `@tailwindcss/vite` 4.3.3 → 4.3.5, `@tauri-apps/api` 2.12.4 → 2.12.5, `lucide-react` 1.63.0 → 1.85.0, `@vitejs/plugin-react` 6.1.2 → 6.3.0, `@types/node` 26.6.6 → 26.6.11, `@types/react` 19.3.0 → 19.3.3.
 - **vitest** 4.1.12 → 5.1.0 (#70): major dello strumento di test, nessuna modifica necessaria ai test esistenti.
 - **Tauri** (#75): `tauri` 2.12.5 → 2.12.7, `tauri-build` 2.7.4 → 2.7.6.
 
 ### Tecnico
+- **`@tauri-apps/api` resta alla 2.12** (`~2.12.4`) e non passa alla 2.13.0 proposta nella #77: `tauri build` pretende la stessa versione minore del crate `tauri`, che è alla 2.12.7, e altrimenti si ferma. I due vanno aggiornati insieme. La CI non lo rileva, perché non esegue `tauri build`.
 - **Il workflow di release non rigenera più `Cargo.lock`.** `release.yml` eseguiva `cargo generate-lockfile` *dopo* `cargo audit`: la build distribuita veniva quindi compilata da un albero di dipendenze risolto al momento del tag, diverso sia da quello committato sia da quello controllato dall'audit. I pin potevano sparire proprio nei pacchetti che arrivano agli utenti — per esempio `tokio` 1.54.1, che chiude l'unsoundness di `AsyncFd::new` ([RUSTSEC-2026-0386](https://rustsec.org/advisories/RUSTSEC-2026-0386)). Lo step è sostituito da `cargo metadata --locked`, che fallisce se `Cargo.lock` non è allineato a `Cargo.toml`, e `cargo check` ora gira con `--locked`. Lo stesso controllo è stato aggiunto in `ci.yml`, così un lockfile disallineato emerge sulla PR in pochi secondi invece che al momento del tag. Verificato in locale: il lockfile attuale passa, un lockfile con un pacchetto rimosso fa fallire il comando con `--locked`.
 - Lockfile npm aggiornato con **npm 11**: npm 10 va ancora in crash con `edgesOut` (vedi 3.0.3).
 - `Cargo.lock` aggiornato in modo mirato a partire dalla PR #75, senza `cargo generate-lockfile`; `tokio` resta alla 1.54.1. Sostituite anche `rustix` 1.1.4 (avviso "unsound") e le versioni ritirate da crates.io di `serde`, `sha2`, `pin-project-lite`, `async-executor` e `field-offset`.
