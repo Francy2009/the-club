@@ -7,8 +7,33 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/lang/it/)
 
 ## [Unreleased]
 
+Manutenzione dipendenze: chiude le 15 voci di `npm audit` (2 critiche, 9 alte, 4 moderate) e le 9 di `cargo audit` comparse dopo la 3.0.3, e riunisce in un unico intervento le PR Dependabot #70, #71, #75, #76, #77 e #78. Nessuna modifica al codice dell'app, allo schema del database o ai file dati.
+
+Prese una per una, quelle PR non avrebbero riportato la CI al verde: l'audit fallisce già su `main`, alcune versioni vulnerabili erano fissate dagli `overrides` e altre transitive non erano coperte da nessuna PR.
+
+### Sicurezza
+- **vite** 8.3.5 → 8.4.6: esecuzione di codice remoto sul server di sviluppo esposto in rete ([GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7), critica). Riguarda solo lo sviluppo: `npm run dev` ascolta su `127.0.0.1`, mentre `npm run dev:lan` espone il server su tutte le interfacce.
+- **cross-spawn** (transitiva della CLI `prisma`) 7.0.6 → 7.1.2: command e argument injection su Windows ([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), critica; [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f) e [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh), alte).
+- **dompurify** 3.4.17 → 3.5.3 (`overrides`): due bypass di `SAFE_FOR_TEMPLATES` ([GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j), alta; [GHSA-qm7q-q8h9-jg8q](https://github.com/advisories/GHSA-qm7q-q8h9-jg8q), moderata). Arriva solo da `jspdf`; l'app non usa `jsPDF.html()` né quell'opzione.
+- **effect** 3.20.0 → 3.22.6 (nuovo `overrides`): ReDoS ([GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw), alta). `@prisma/config` 7.10.1 la fissa alla 3.20.0 *esatta*, quindi serve l'override; l'alternativa proposta da npm era il passaggio a Prisma 8.
+- **mysql2** 3.24.3 → 3.27.0 (`overrides`): SQL injection con `NO_BACKSLASH_ESCAPES` ([GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9), alta). L'app usa SQLite e non carica questo driver.
+- **js-yaml** 4.3.2 → 4.3.3 (`overrides`, [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j), alta) e **postcss-selector-parser** 6.1.5 → 6.1.6 (`overrides`, [GHSA-67xj-gfww-g738](https://github.com/advisories/GHSA-67xj-gfww-g738), moderata): consumo eccessivo di risorse, solo nella catena di build.
+- **ws** 8.22.0 → 8.23.4: cinque DoS ([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr), [GHSA-rx28-c24h-x234](https://github.com/advisories/GHSA-rx28-c24h-x234), [GHSA-w7p6-25gg-jppr](https://github.com/advisories/GHSA-w7p6-25gg-jppr), [GHSA-8862-65x6-997w](https://github.com/advisories/GHSA-8862-65x6-997w), [GHSA-25qv-j4h4-x525](https://github.com/advisories/GHSA-25qv-j4h4-x525), alte). Arriva dai devtools, attivi solo in sviluppo.
+- **parse5** 8.0.1 → 8.1.1 ([GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84), alta, usata nei test da `jsdom`) e **semver** 6.3.1 → 6.3.2 e 7.8.5 → 7.8.6 ([GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6), moderata).
+- **Rust, tutte le piattaforme**: `cookie` 0.18.2 → 0.18.4 ([RUSTSEC-2026-0594](https://rustsec.org/advisories/RUSTSEC-2026-0594)), `url` 2.5.8 → 2.5.9 ([RUSTSEC-2026-0592](https://rustsec.org/advisories/RUSTSEC-2026-0592)), `serde_json` 1.0.151 → 1.0.158 ([RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649), [RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650), [RUSTSEC-2026-0659](https://rustsec.org/advisories/RUSTSEC-2026-0659)).
+- **Rust, solo Linux**: `zbus` 5.19.0 → 5.19.3 ([RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724), [RUSTSEC-2026-0740](https://rustsec.org/advisories/RUSTSEC-2026-0740), [RUSTSEC-2026-0752](https://rustsec.org/advisories/RUSTSEC-2026-0752)) e `zvariant` 5.15.0 → 5.15.3 ([RUSTSEC-2026-0741](https://rustsec.org/advisories/RUSTSEC-2026-0741)), via `tauri-plugin-single-instance`.
+
+### Aggiornato
+- **Gruppo TanStack** (#71), mosso insieme come sempre: `react-start` 1.169.4 → 1.169.5, `router-plugin` 1.168.48 → 1.169.0, `devtools-vite` 0.8.5 → 0.8.6, `react-devtools` 0.10.13 → 0.10.14, `react-router-devtools` 1.167.2 → 1.167.3.
+- **Gruppo minor-e-patch** (#77): `tailwindcss` e `@tailwindcss/vite` 4.3.3 → 4.3.5, `@tauri-apps/api` 2.12.4 → 2.13.0, `lucide-react` 1.63.0 → 1.85.0, `@vitejs/plugin-react` 6.1.2 → 6.3.0, `@types/node` 26.6.6 → 26.6.11, `@types/react` 19.3.0 → 19.3.3.
+- **vitest** 4.1.12 → 5.1.0 (#70): major dello strumento di test, nessuna modifica necessaria ai test esistenti.
+- **Tauri** (#75): `tauri` 2.12.5 → 2.12.7, `tauri-build` 2.7.4 → 2.7.6.
+
 ### Tecnico
 - **Il workflow di release non rigenera più `Cargo.lock`.** `release.yml` eseguiva `cargo generate-lockfile` *dopo* `cargo audit`: la build distribuita veniva quindi compilata da un albero di dipendenze risolto al momento del tag, diverso sia da quello committato sia da quello controllato dall'audit. I pin potevano sparire proprio nei pacchetti che arrivano agli utenti — per esempio `tokio` 1.54.1, che chiude l'unsoundness di `AsyncFd::new` ([RUSTSEC-2026-0386](https://rustsec.org/advisories/RUSTSEC-2026-0386)). Lo step è sostituito da `cargo metadata --locked`, che fallisce se `Cargo.lock` non è allineato a `Cargo.toml`, e `cargo check` ora gira con `--locked`. Lo stesso controllo è stato aggiunto in `ci.yml`, così un lockfile disallineato emerge sulla PR in pochi secondi invece che al momento del tag. Verificato in locale: il lockfile attuale passa, un lockfile con un pacchetto rimosso fa fallire il comando con `--locked`.
+- Lockfile npm aggiornato con **npm 11**: npm 10 va ancora in crash con `edgesOut` (vedi 3.0.3).
+- `Cargo.lock` aggiornato in modo mirato a partire dalla PR #75, senza `cargo generate-lockfile`; `tokio` resta alla 1.54.1. Sostituite anche `rustix` 1.1.4 (avviso "unsound") e le versioni ritirate da crates.io di `serde`, `sha2`, `pin-project-lite`, `async-executor` e `field-offset`.
+- `npm audit` e `cargo audit` → **0 vulnerabilità**. Restano 6 avvisi Rust: `chrono`, `proc-macro-error`, `zbus_names`, `zvariant` e `zvariant_derive` non più mantenute, `glib` "unsound".
 
 ## [3.0.3] - 2026-10-29
 
