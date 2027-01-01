@@ -7,9 +7,11 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/lang/it/)
 
 ## [Unreleased]
 
-Manutenzione dipendenze: chiude le 15 voci di `npm audit` (2 critiche, 9 alte, 4 moderate) e le 9 di `cargo audit` comparse dopo la 3.0.3, e riunisce in un unico intervento le PR Dependabot #70, #71, #75, #76, #77 e #78. Nessuna modifica al codice dell'app, allo schema del database o ai file dati.
+## [3.0.4] - 2027-01-01
 
-Prese una per una, quelle PR non avrebbero riportato la CI al verde: l'audit fallisce già su `main`, alcune versioni vulnerabili erano fissate dagli `overrides` e altre transitive non erano coperte da nessuna PR.
+Release di manutenzione e sicurezza. Nessuna modifica al codice dell'app, all'interfaccia, allo schema del database o ai file dati: chiude le 15 voci di `npm audit` (2 critiche, 9 alte, 4 moderate) e le 9 di `cargo audit` comparse dopo la 3.0.3, e riunisce in un unico intervento le PR Dependabot #70, #71, #75, #76, #77 e #78.
+
+Prese una per una, quelle PR non avrebbero riportato la CI al verde: l'audit falliva già su `main`, alcune versioni vulnerabili erano fissate dagli `overrides` e altre transitive non erano coperte da nessuna PR.
 
 ### Sicurezza
 - **vite** 8.3.5 → 8.4.6: esecuzione di codice remoto sul server di sviluppo esposto in rete ([GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7), critica). Riguarda solo lo sviluppo: `npm run dev` ascolta su `127.0.0.1`, mentre `npm run dev:lan` espone il server su tutte le interfacce.
